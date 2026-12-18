@@ -1,0 +1,16 @@
+model_name,feature_representation,n_components,n_features_original,explained_variance_ratio_sum,accuracy,precision,recall,f1,roc_auc,tn,fp,fn,tp,fit_seconds
+HistGradientBoosting Classifier (Tuned),original,175,175,1.0,0.7855,0.676,0.5492,0.6061,0.8563,6631,845,1447,1763,9.225
+Logistic Regression (Tuned),original,175,175,1.0,0.7063,0.5073,0.7779,0.6141,0.8054,5051,2425,713,2497,0.7335
+AdaBoost Classifier (Tuned),original,175,175,1.0,0.6983,0.4986,0.7704,0.6054,0.7665,4989,2487,737,2473,1.1074
+CatBoost Classifier (Tuned),original,175,175,1.0,0.7462,0.5521,0.8224,0.6607,0.8567,5334,2142,570,2640,7.8397
+SVM Classifier (SVC) (Tuned),original,175,175,1.0,0.7831,0.6829,0.5187,0.5896,0.8356,6703,773,1545,1665,338.4693
+HistGradientBoosting Classifier (Tuned),pca,37,175,0.952043,0.7667,0.6435,0.5009,0.5633,0.8375,6585,891,1602,1608,2.5597
+Logistic Regression (Tuned),pca,37,175,0.952043,0.6934,0.4934,0.7673,0.6006,0.788,4947,2529,747,2463,0.052
+AdaBoost Classifier (Tuned),pca,37,175,0.952043,0.6588,0.4565,0.7131,0.5567,0.7276,4751,2725,921,2289,1.8236
+CatBoost Classifier (Tuned),pca,37,175,0.952043,0.7443,0.5542,0.7617,0.6416,0.8368,5509,1967,765,2445,8.3829
+SVM Classifier (SVC) (Tuned),pca,37,175,0.952043,0.7683,0.6562,0.4804,0.5547,0.8253,6668,808,1668,1542,107.0034
+HistGradientBoosting Classifier (Tuned),lda,1,175,1.0,0.7505,0.6289,0.4134,0.4989,0.8007,6693,783,1883,1327,1.0728
+Logistic Regression (Tuned),lda,1,175,1.0,0.7122,0.5142,0.7601,0.6135,0.8039,5171,2305,770,2440,0.0136
+AdaBoost Classifier (Tuned),lda,1,175,1.0,0.7149,0.5175,0.7489,0.6121,0.7854,5235,2241,806,2404,0.1237
+CatBoost Classifier (Tuned),lda,1,175,1.0,0.6911,0.4914,0.8056,0.6104,0.8023,4799,2677,624,2586,5.4111
+SVM Classifier (SVC) (Tuned),lda,1,175,1.0,0.7539,0.643,0.4062,0.4979,0.7465,6752,724,1906,1304,41.5984
