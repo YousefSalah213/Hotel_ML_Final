@@ -18,8 +18,6 @@ ARTIFACTS_DIR = PROJECT_DIR / "artifacts"
 
 # General settings
 RANDOM_STATE = 42
-ADR_MIN = 0.0
-ADR_MAX = 1000.0
 
 BASELINE_CLUSTERS = 3
 
@@ -32,8 +30,6 @@ print("\nLoading dataset...")
 
 # Load the dataset
 hotel = pd.read_pickle(DATA_PATH)
-
-hotel = hotel[hotel["ADR"].between(ADR_MIN, ADR_MAX)].reset_index(drop=True)
 
 # Create a new feature representing the total number of nights
 hotel["TotalNights"] = (
@@ -55,9 +51,6 @@ FEATURES = [
     "IsRepeatedGuest",
     "PreviousCancellations",
     "PreviousBookingsNotCanceled",
-    "ADR",
-    "RequiredCarParkingSpaces",
-    "TotalOfSpecialRequests",
 ]
 
 X = hotel[FEATURES].copy()
