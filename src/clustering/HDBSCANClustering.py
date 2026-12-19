@@ -3,7 +3,6 @@
 Two feature representations, each with a baseline (library defaults) and a tuned run:
   shared  - same features, preprocessing and PCA as Clustering.py
   compact - six booking-behaviour features, log / standard scaled
-No target (IsCanceled, ADR) is used to fit or to choose parameters.
 """
 import itertools
 import time
@@ -36,6 +35,8 @@ MIN_SAMPLES = [5, 25, 100]
 SELECTION = ["leaf", "eom"]
 PCA_DIMS = [2, 5, 10]
 GRID_SAMPLE_SIZE = 6000
+# HDBSCAN library defaults, written out (min_samples=None means min_cluster_size).
+BASELINE_PARAMS = {"min_cluster_size": 5, "min_samples": 5, "cluster_selection_method": "eom"}
 
 LIMITS = {"shared": {"max_noise": 0.30, "max_k": 12}, "compact": {"max_noise": 0.25, "max_k": 20}}
 
@@ -126,25 +127,16 @@ def fit_data(Z, dims, **params):
     return labels, time.time() - start
 
 
-summary, grid, best_labels, best_params = [], [], {}, {}
+# Evaluation protocol (identical for baseline and tuned):
+#   - the grid search runs on a 6,000-row subsample only to choose hyperparameters (speed);
+#   - baseline and tuned models are then both fitted on the FULL data (same rows, same features);
+#   - both are scored by the same function on the same 10,000-row evaluation sample (`sample`),
+#     using the full feature representation Z_full, with noise excluded.
+summary, grid, baseline_labels, best_labels, best_params = [], [], {}, {}, {}
 for space in SPACES:
     Z_full = SPACES[space]
     Z_grid = Z_full[grid_idx]
     full_dims = Z_full.shape[1]
-
-    base_sub_labels, base_seconds = fit_data(Z_grid, None)
-    base_eval = evaluate_arrays(Z_grid, base_sub_labels, eval_idx=None)
-    summary.append({
-        "features": space,
-        "model": "baseline",
-        "pca_dims": full_dims,
-        "min_cluster_size": 5,
-        "min_samples": 5,
-        "cluster_selection_method": "eom",
-        **base_eval,
-        "fit_seconds": base_seconds,
-    })
-    print("Baseline:", summary[-1], flush=True)
 
     rows = []
     dims_options = PCA_DIMS if space == "shared" else [None]
@@ -188,6 +180,22 @@ for space in SPACES:
     tuned_dims = int(best["pca_dims"])
     fit_dims = tuned_dims if tuned_dims < full_dims else None
 
+    # Baseline and tuned: same data (full), same evaluation sample, same features and metric code.
+    b_labels, b_seconds = fit_data(Z_full, None, **BASELINE_PARAMS)
+    b_eval = evaluate_arrays(Z_full, b_labels, eval_idx=sample)
+    baseline_labels[space] = b_labels
+    summary.append({
+        "features": space,
+        "model": "baseline",
+        "pca_dims": full_dims,
+        **BASELINE_PARAMS,
+        "fit_rows": len(Z_full),
+        "eval_rows": len(sample),
+        **b_eval,
+        "fit_seconds": b_seconds,
+    })
+    print("Baseline:", summary[-1], flush=True)
+
     t_labels, t_seconds = fit_data(Z_full, fit_dims, **tuned_params)
     t_eval = evaluate_arrays(Z_full, t_labels, eval_idx=sample)
     best_labels[space] = t_labels
@@ -197,6 +205,8 @@ for space in SPACES:
         "model": "tuned",
         "pca_dims": tuned_dims,
         **tuned_params,
+        "fit_rows": len(Z_full),
+        "eval_rows": len(sample),
         **t_eval,
         "fit_seconds": t_seconds,
     })
@@ -247,8 +257,12 @@ for seed in range(5):
     scores.append(adjusted_rand_score(labels[idx], sub))
 print(f"\nStability ARI over 5 subsets: {np.mean(scores):.3f} (min {min(scores):.3f})")
 
-assigner = KNeighborsClassifier(n_neighbors=15, weights="distance").fit(Z_compact, labels)
-pipeline = Pipeline([("features", compact_pre), ("assign", assigner)])
-print(f"Assigner agreement with HDBSCAN labels: {(pipeline.predict(X.iloc[sample]) == labels[sample]).mean():.3f}")
-joblib.dump(pipeline, ARTIFACT_DIR / "hotel_clustering_hdbscan_tuned.joblib")
-print("Saved", ARTIFACT_DIR / "hotel_clustering_hdbscan_tuned.joblib")
+# HDBSCAN has no predict(): new bookings take the label of their nearest fitted bookings.
+# Baseline and tuned artifacts are built the same way (compact features) so the GUI can load either.
+for name, fitted_labels in [("baseline", baseline_labels["compact"]), ("tuned", labels)]:
+    assigner = KNeighborsClassifier(n_neighbors=15, weights="distance").fit(Z_compact, fitted_labels)
+    pipeline = Pipeline([("features", compact_pre), ("assign", assigner)])
+    agreement = (pipeline.predict(X.iloc[sample]) == fitted_labels[sample]).mean()
+    path = ARTIFACT_DIR / f"hotel_clustering_hdbscan_{name}.joblib"
+    joblib.dump(pipeline, path)
+    print(f"Saved {name} artifact: {path} (agreement with its HDBSCAN labels on the sample: {agreement:.3f})")
